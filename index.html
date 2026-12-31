@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHREE HANU BALAJI ERP</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#f97316" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm;
+    }
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+        color: black !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print { display: none !important; }
+      .print-a4-overlay {
+        position: static !important;
+        background: white !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .print-a4-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 277mm !important;
+        height: 277mm !important;
+        border: 1px solid #000 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 12mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+    }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; transition: background-color 0.2s, color 0.2s; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const STORAGE_KEY = 'shb_erp_data_v4';
+
+    const THEMES = {
+      dark: {
+        label: '🌙 Dark Slate',
+        app: 'bg-slate-950 text-slate-100',
+        sidebar: 'bg-slate-900 border-slate-800',
+        card: 'bg-slate-900 border-slate-800',
+        surface: 'bg-slate-800 text-slate-100 border-slate-700',
+        muted: 'text-slate-400',
+        border: 'border-slate-800',
+        tableHead: 'bg-slate-800 text-slate-300',
+        accent: 'bg-orange-500 hover:bg-orange-600 text-white',
+        accentText: 'text-orange-400'
+      },
+      light: {
+        label: '☀️ Clean Light',
+        app: 'bg-slate-100 text-slate-900',
+        sidebar: 'bg-white border-slate-200',
+        card: 'bg-white border-slate-200 shadow-sm',
+        surface: 'bg-slate-50 text-slate-900 border-slate-300',
+        muted: 'text-slate-500',
+        border: 'border-slate-200',
+        tableHead: 'bg-slate-100 text-slate-700',
+        accent: 'bg-orange-500 hover:bg-orange-600 text-white',
+        accentText: 'text-orange-600'
+      },
+      blue: {
+        label: '🌊 Royal Blue',
+        app: 'bg-blue-950 text-blue-50',
+        sidebar: 'bg-slate-900 border-blue-900',
+        card: 'bg-slate-900/90 border-blue-800',
+        surface: 'bg-blue-900/60 text-blue-50 border-blue-700',
+        muted: 'text-blue-300',
+        border: 'border-blue-800',
+        tableHead: 'bg-blue-900 text-blue-100',
+        accent: 'bg-sky-500 hover:bg-sky-600 text-white',
+        accentText: 'text-sky-400'
+      },
+      emerald: {
+        label: '🌿 Emerald',
+        app: 'bg-emerald-950 text-emerald-50',
+        sidebar: 'bg-teal-950 border-emerald-800',
+        card: 'bg-teal-950/90 border-emerald-800',
+        surface: 'bg-emerald-900/50 text-emerald-50 border-emerald-700',
+        muted: 'text-emerald-300',
+        border: 'border-emerald-800',
+        tableHead: 'bg-emerald-900 text-emerald-100',
+        accent: 'bg-emerald-500 hover:bg-emerald-600 text-white',
+        accentText: 'text-emerald-400'
+      }
+    };
+
+    const ALL_PERMISSIONS = [
+      { key: 'dashboard', label: 'Dashboard' },
+      { key: 'inventory', label: 'Inventory & Godown (Add/Edit/Delete)' },
+      { key: 'pos', label: 'POS Billing (Create Bills)' },
+      { key: 'sales_view', label: 'View Saved Bills' },
+      { key: 'sales_edit', label: 'Edit / Delete Bills' },
+      { key: 'purchases', label: 'Purchases & Auto-Sync Stock' },
+      { key: 'khata', label: 'Party Khata / Customers (Add/Edit/Delete)' },
+      { key: 'suppliers', label: 'Suppliers & Vendors (Add/Edit/Delete)' },
+      { key: 'pnl', label: 'Profit & Loss & Expenses' },
+      { key: 'staff', label: 'Staff & Attendance' },
+      { key: 'marketing', label: 'Offers & Marketing' },
+      { key: 'company_settings', label: 'Company & Bank Details Settings' }
+    ];
+
+    const OWNER_PERMS = ALL_PERMISSIONS.reduce((acc, p) => ({ ...acc, [p.key]: true }), {});
+
+    const DEFAULT_COMPANY = {
+      name: 'SHREE HANU BALAJI ENTERPRISE',
+      subtitle: 'Tiles, Marble, Granite, Sanitary & Building Materials',
+      gstin: '09ABCDE1234F1Z5',
+      phone: '9876543210',
+      email: 'shb.enterprises@gmail.com',
+      address: 'Kulesara, Greater Noida, Uttar Pradesh'
+    };
+
+    const DEFAULT_BANKS = [
+      { id: 1, bankName: 'HDFC Bank', accountNo: '50200012345678', ifsc: 'HDFC0001234', upi: 'shbenterprises@upi', primary: true }
+    ];
+
+    const DEFAULT_INVENTORY = [
+      { id: 1, name: 'Glossy Vitrified Tiles (2x2)', category: 'Tiles', unit: 'Box', price: 480, cost: 380, showroom: 120, godown: 300, sqftPerBox: 16, image: '' },
+      { id: 2, name: 'Anti-Skid Parking Tiles', category: 'Tiles', unit: 'Box', price: 420, cost: 330, showroom: 60, godown: 180, sqftPerBox: 12, image: '' },
+      { id: 3, name: 'Black Granite Slab', category: 'Granite', unit: 'Sq.Ft', price: 145, cost: 110, showroom: 250, godown: 900, sqftPerBox: 1, image: '' },
+      { id: 4, name: 'UltraTech Cement (50kg)', category: 'Cement', unit: 'Bag', price: 390, cost: 345, showroom: 40, godown: 220, sqftPerBox: 1, image: '' },
+      { id: 5, name: 'Asian Paints Apex (20L)', category: 'Paints', unit: 'Bucket', price: 4650, cost: 4050, showroom: 18, godown: 35, sqftPerBox: 1, image: '' },
+      { id: 6, name: 'JK Wall Putty (40kg)', category: 'Putty', unit: 'Bag', price: 820, cost: 710, showroom: 30, godown: 110, sqftPerBox: 1, image: '' }
+    ];
+
+    const DEFAULT_CUSTOMERS = [
+      { id: 1, name: 'Rajesh Sharma', phone: '9811223344', balance: 18500, history: [{ date: '2026-12-28', type: 'udhaar', amount: 18500, mode: 'Bill', note: 'Opening pending' }] },
+      { id: 2, name: 'Vikas Contractors', phone: '9911002233', balance: 42000, history: [{ date: '2026-12-26', type: 'udhaar', amount: 42000, mode: 'Bill', note: 'Site material' }] }
+    ];
+
+    const DEFAULT_SUPPLIERS = [
+      { id: 1, name: 'Kajaria Tiles Depot', phone: '9899001122', balance: 65000, history: [{ date: '2026-12-25', type: 'bill', amount: 65000, mode: 'Credit', note: 'Batch #K-44' }] },
+      { id: 2, name: 'UltraTech Distributors', phone: '9810998877', balance: 28000, history: [{ date: '2026-12-27', type: 'bill', amount: 28000, mode: 'Credit', note: '100 Bags' }] }
+    ];
+
+    const DEFAULT_STAFF = [
+      {
+        id: 1, name: 'Ramesh Kumar', role: 'Showroom Sales', salary: 18000, phone: '9000111222',
+        permissions: { dashboard: true, inventory: true, pos: true, sales_view: true, sales_edit: false, purchases: false, khata: true, suppliers: false, pnl: false, staff: true, marketing: true, company_settings: false }
+      },
+      {
+        id: 2, name: 'Suresh Yadav', role: 'Godown Incharge', salary: 15000, phone: '9000333444',
+        permissions: { dashboard: true, inventory: true, pos: false, sales_view: false, sales_edit: false, purchases: true, khata: false, suppliers: false, pnl: false, staff: true, marketing: false, company_settings: false }
+      }
+    ];
+
+    const DEFAULT_EXPENSES = [
+      { id: 1, date: '2026-12-05', title: 'Showroom Electricity', amount: 6500 },
+      { id: 2, date: '2026-12-10', title: 'Transport / Loading', amount: 4200 }
+    ];
+
+    const DEFAULT_OFFERS = [
+      {
+        id: 1,
+        title: 'Festival Bumper Offer',
+        text: 'SHREE HANU BALAJI ENTERPRISE mein SPECIAL OFFER!\n\n✅ Branded Tiles, Granite, Marble\n✅ Sanitary, Plumbing & Hardware\n✅ Asian Paints, UltraTech Cement & JK Putty\n\nBulk orders par extra discount! Aaj hi visit karein.'
+      }
+    ];
+
+    const DEFAULT_SALES = [
+      {
+        id: 'INV-101',
+        date: '2026-12-29',
+        customerName: 'Rajesh Sharma',
+        customerId: 1,
+        items: [{ id: 1, name: 'Glossy Vitrified Tiles (2x2)', qty: 20, price: 480, cost: 380 }],
+        subtotal: 9600,
+        discountPct: 5,
+        discountAmt: 480,
+        gstPct: 18,
+        gstAmt: 1641.6,
+        total: 10761.6,
+        costTotal: 7600,
+        mode: 'UPI'
+      }
+    ];
+
+    const DEFAULT_PURCHASES = [
+      {
+        id: 'PUR-201',
+        date: '2026-12-27',
+        supplierId: 2,
+        supplierName: 'UltraTech Distributors',
+        itemId: 4,
+        itemName: 'UltraTech Cement (50kg)',
+        qty: 100,
+        rate: 345,
+        total: 34500,
+        mode: 'Credit'
+      }
+    ];
+
+    const loadState = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        theme: 'dark',
+        company: DEFAULT_COMPANY,
+        banks: DEFAULT_BANKS,
+        inventory: DEFAULT_INVENTORY,
+        customers: DEFAULT_CUSTOMERS,
+        suppliers: DEFAULT_SUPPLIERS,
+        staff: DEFAULT_STAFF,
+        attendance: {},
+        sales: DEFAULT_SALES,
+        purchases: DEFAULT_PURCHASES,
+        expenses: DEFAULT_EXPENSES,
+        offers: DEFAULT_OFFERS
+      };
+    };
+
+    const formatINR = (num) => '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+    const getTimestampFilename = () => {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const time = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      return `SHB_ERP_Backup_${date}_${time}.json`;
+    };
+
+    function App() {
+      const [data, setData] = useState(loadState);
+      const [tab, setTab] = useState('dashboard');
+      const [lang, setLang] = useState('hinglish');
+      const [activeUserId, setActiveUserId] = useState('owner');
+      const [toast, setToast] = useState('');
+
+      // Saved Backup Folder Handle (for direct Google Drive / Hard Drive folder backup)
+      const [backupDirHandle, setBackupDirHandle] = useState(null);
+      const [backupDirName, setBackupDirName] = useState('');
+
+      // Search filters
+      const [invSearch, setInvSearch] = useState('');
+      const [salesSearch, setSalesSearch] = useState('');
+      const [partySearch, setPartySearch] = useState('');
+
+      // Modals
+      const [showCompanyModal, setShowCompanyModal] = useState(false);
+      const [companyForm, setCompanyForm] = useState(data.company);
+      const [bankModal, setBankModal] = useState(null);
+      const [itemModal, setItemModal] = useState(null);
+      const [customerModal, setCustomerModal] = useState(null);
+      const [supplierModal, setSupplierModal] = useState(null);
+      const [staffModal, setStaffModal] = useState(null);
+      const [permModalStaff, setPermModalStaff] = useState(null);
+      const [expenseModal, setExpenseModal] = useState(null);
+      const [offerModal, setOfferModal] = useState(null);
+      const [purchaseModal, setPurchaseModal] = useState(null);
+      const [printInvoice, setPrintInvoice] = useState(null);
+      const [payModal, setPayModal] = useState(null);
+      const [payAmount, setPayAmount] = useState('');
+      const [payMethod, setPayMethod] = useState('Cash');
+      const [payNote, setPayNote] = useState('');
+
+      // POS State
+      const [cart, setCart] = useState([]);
+      const [posCustomerId, setPosCustomerId] = useState('');
+      const [posCustomer, setPosCustomer] = useState('Walk-in Customer');
+      const [discountPct, setDiscountPct] = useState(0);
+      const [gstPct, setGstPct] = useState(18);
+      const [payMode, setPayMode] = useState('Cash');
+      const [editingInvoiceId, setEditingInvoiceId] = useState(null);
+      const [calcSqft, setCalcSqft] = useState('');
+      const [calcBoxSqft, setCalcBoxSqft] = useState(16);
+
+      const [attDate, setAttDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+      const th = THEMES[data.theme] || THEMES.dark;
+
+      useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      }, [data]);
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3500);
+      };
+
+      const t = (en, hi) => (lang === 'hinglish' ? hi : en);
+
+      const isOwner = activeUserId === 'owner';
+      const activeStaff = !isOwner ? data.staff.find((s) => String(s.id) === String(activeUserId)) : null;
+      const perms = isOwner ? OWNER_PERMS : (activeStaff?.permissions || {});
+      const can = (key) => Boolean(perms[key]);
+
+      useEffect(() => {
+        const tabPermMap = {
+          dashboard: 'dashboard', inventory: 'inventory', pos: 'pos',
+          sales: 'sales_view', purchases: 'purchases', khata: 'khata',
+          suppliers: 'suppliers', pnl: 'pnl', staff: 'staff', marketing: 'marketing'
+        };
+        if (!can(tabPermMap[tab])) {
+          const first = Object.keys(tabPermMap).find((k) => can(tabPermMap[k]));
+          if (first) setTab(first);
+        }
+      }, [activeUserId, data.staff]);
+
+      const primaryBank = useMemo(() => {
+        return (data.banks || []).find((b) => b.primary) || (data.banks || [])[0] || { bankName: '-', accountNo: '-', ifsc: '-', upi: '-' };
+      }, [data.banks]);
+
+      // Choose Backup Folder (Hard Drive / USB / Google Drive Desktop Folder)
+      const chooseBackupFolder = async () => {
+        if (!window.showDirectoryPicker) {
+          notify('Use Chrome or Edge to pick a custom folder (or use Save Backup).');
+          return;
+        }
+        try {
+          const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          setBackupDirHandle(handle);
+          setBackupDirName(handle.name);
+          notify(`Backup folder set: ${handle.name}`);
+        } catch (err) {
+          if (err.name !== 'AbortError') notify('Folder selection cancelled.');
+        }
+      };
+
+      // Backup with Date & Latest Timestamp
+      const exportBackup = async () => {
+        const filename = getTimestampFilename();
+        const jsonContent = JSON.stringify(data, null, 2);
+
+        // 1. If user chose a folder (Hard Drive / Google Drive synced folder)
+        if (backupDirHandle) {
+          try {
+            const fileHandle = await backupDirHandle.getFileHandle(filename, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(jsonContent);
+            await writable.close();
+            notify(`Saved to "${backupDirName}": ${filename}`);
+            return;
+          } catch (err) {
+            notify('Folder permission expired, opening Save dialog...');
+          }
+        }
+
+        // 2. Ask user where to save (Hard Drive / Google Drive / Any Folder)
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: filename,
+              types: [{ description: 'JSON Backup File', accept: { 'application/json': ['.json'] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(jsonContent);
+            await writable.close();
+            notify(`Backup saved: ${handle.name}`);
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+
+        // 3. Fallback standard browser download
+        const blob = new Blob([jsonContent], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify(`Downloaded: ${filename}`);
+      };
+
+      const importBackup = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            setData(parsed);
+            notify('Backup restored successfully!');
+          } catch {
+            notify('Invalid backup file!');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      // POS Calculations
+      const subtotal = useMemo(() => cart.reduce((s, i) => s + i.qty * i.price, 0), [cart]);
+      const discountAmt = (subtotal * Number(discountPct || 0)) / 100;
+      const taxable = subtotal - discountAmt;
+      const gstAmt = (taxable * Number(gstPct || 0)) / 100;
+      const grandTotal = taxable + gstAmt;
+
+      const addToCart = (item) => {
+        setCart((prev) => {
+          const found = prev.find((c) => c.id === item.id);
+          if (found) return prev.map((c) => c.id === item.id ? { ...c, qty: c.qty + 1 } : c);
+          return [...prev, { id: item.id, name: item.name, qty: 1, price: item.price, cost: item.cost }];
+        });
+      };
+
+      const saveInvoice = () => {
+        if (cart.length === 0) return notify('Cart khali hai!');
+        const costTotal = cart.reduce((s, i) => s + i.qty * (i.cost || 0), 0);
+        const linkedCustomer = data.customers.find((c) => String(c.id) === String(posCustomerId));
+        const finalCustName = linkedCustomer ? linkedCustomer.name : (posCustomer || 'Walk-in Customer');
+
+        const newInv = {
+          id: editingInvoiceId || 'INV-' + (101 + data.sales.length + Math.floor(Math.random() * 100)),
+          date: new Date().toISOString().split('T')[0],
+          customerId: linkedCustomer ? linkedCustomer.id : null,
+          customerName: finalCustName,
+          items: cart,
+          subtotal,
+          discountPct: Number(discountPct),
+          discountAmt,
+          gstPct: Number(gstPct),
+          gstAmt,
+          total: grandTotal,
+          costTotal,
+          mode: payMode
+        };
+
+        setData((prev) => {
+          let updatedInv = [...prev.inventory];
+          let updatedCustomers = [...prev.customers];
+
+          if (editingInvoiceId) {
+            const old = prev.sales.find((s) => s.id === editingInvoiceId);
+            if (old) {
+              old.items.forEach((oi) => {
+                updatedInv = updatedInv.map((it) => it.id === oi.id ? { ...it, showroom: Number(it.showroom) + Number(oi.qty) } : it);
+              });
+              if (old.mode === 'Credit / Udhaar' && old.customerId) {
+                updatedCustomers = updatedCustomers.map((c) =>
+                  c.id === old.customerId ? { ...c, balance: Math.max(0, c.balance - Number(old.total)) } : c
+                );
+              }
+            }
+          }
+
+          cart.forEach((ci) => {
+            updatedInv = updatedInv.map((it) => it.id === ci.id ? { ...it, showroom: Math.max(0, Number(it.showroom) - Number(ci.qty)) } : it);
+          });
+
+          if (newInv.mode === 'Credit / Udhaar' && newInv.customerId) {
+            updatedCustomers = updatedCustomers.map((c) => {
+              if (c.id !== newInv.customerId) return c;
+              const entry = { date: newInv.date, type: 'udhaar', amount: newInv.total, mode: 'Auto-Sync Bill', note: newInv.id };
+              return { ...c, balance: c.balance + newInv.total, history: [entry, ...(c.history || [])] };
+            });
+          }
+
+          const updatedSales = editingInvoiceId
+            ? prev.sales.map((s) => (s.id === editingInvoiceId ? newInv : s))
+            : [newInv, ...prev.sales];
+
+          return { ...prev, inventory: updatedInv, customers: updatedCustomers, sales: updatedSales };
+        });
+
+        setPrintInvoice(newInv);
+        setCart([]);
+        setDiscountPct(0);
+        setEditingInvoiceId(null);
+        notify(editingInvoiceId ? 'Bill updated & auto-synced!' : 'Bill saved & auto-synced!');
+      };
+
+      const editExistingBill = (sale) => {
+        if (!can('sales_edit')) return notify('Aapko bill edit karne ki permission nahi hai!');
+        setCart(sale.items);
+        setPosCustomerId(sale.customerId || '');
+        setPosCustomer(sale.customerName);
+        setDiscountPct(sale.discountPct || 0);
+        setGstPct(sale.gstPct || 18);
+        setPayMode(sale.mode || 'Cash');
+        setEditingInvoiceId(sale.id);
+        setTab('pos');
+        notify('Editing ' + sale.id);
+      };
+
+      const deleteBill = (sale) => {
+        if (!can('sales_edit')) return notify('Aapko bill delete karne ki permission nahi hai!');
+        if (!window.confirm(`Delete ${sale.id} (${sale.customerName})? Stock & Party Udhaar automatically reverse ho jayenge.`)) return;
+        setData((prev) => {
+          let updatedInv = [...prev.inventory];
+          let updatedCustomers = [...prev.customers];
+          (sale.items || []).forEach((oi) => {
+            updatedInv = updatedInv.map((it) => it.id === oi.id ? { ...it, showroom: Number(it.showroom) + Number(oi.qty) } : it);
+          });
+          if (sale.mode === 'Credit / Udhaar' && sale.customerId) {
+            updatedCustomers = updatedCustomers.map((c) => {
+              if (c.id !== sale.customerId) return c;
+              const entry = { date: new Date().toISOString().split('T')[0], type: 'pay', amount: sale.total, mode: 'Bill Deleted', note: sale.id };
+              return { ...c, balance: Math.max(0, c.balance - Number(sale.total)), history: [entry, ...(c.history || [])] };
+            });
+          }
+          return { ...prev, inventory: updatedInv, customers: updatedCustomers, sales: prev.sales.filter((s) => s.id !== sale.id) };
+        });
+        notify(`Bill ${sale.id} deleted & synced!`);
+      };
+
+      const savePurchase = () => {
+        const sup = data.suppliers.find((s) => String(s.id) === String(purchaseModal.supplierId));
+        const itm = data.inventory.find((i) => String(i.id) === String(purchaseModal.itemId));
+        if (!sup || !itm || !purchaseModal.qty || !purchaseModal.rate) return notify('Supplier, Item, Qty aur Rate bharein!');
+
+        const qty = Number(purchaseModal.qty);
+        const rate = Number(purchaseModal.rate);
+        const total = qty * rate;
+        const isEdit = Boolean(purchaseModal.id);
+
+        const newPur = {
+          id: isEdit ? purchaseModal.id : 'PUR-' + (201 + (data.purchases || []).length + Math.floor(Math.random() * 100)),
+          date: purchaseModal.date || new Date().toISOString().split('T')[0],
+          supplierId: sup.id,
+          supplierName: sup.name,
+          itemId: itm.id,
+          itemName: itm.name,
+          qty,
+          rate,
+          total,
+          mode: purchaseModal.mode || 'Credit'
+        };
+
+        setData((prev) => {
+          let updatedInv = [...prev.inventory];
+          let updatedSuppliers = [...prev.suppliers];
+          let list = [...(prev.purchases || [])];
+
+          if (isEdit) {
+            const old = list.find((p) => p.id === newPur.id);
+            if (old) {
+              updatedInv = updatedInv.map((x) => x.id === old.itemId ? { ...x, godown: Math.max(0, Number(x.godown) - Number(old.qty)) } : x);
+              if (old.mode === 'Credit') {
+                updatedSuppliers = updatedSuppliers.map((s) => s.id === old.supplierId ? { ...s, balance: Math.max(0, s.balance - Number(old.total)) } : s);
+              }
+            }
+            list = list.map((p) => (p.id === newPur.id ? newPur : p));
+          } else {
+            list = [newPur, ...list];
+          }
+
+          updatedInv = updatedInv.map((x) => x.id === newPur.itemId ? { ...x, godown: Number(x.godown) + qty, cost: rate } : x);
+
+          if (newPur.mode === 'Credit') {
+            updatedSuppliers = updatedSuppliers.map((s) => {
+              if (s.id !== newPur.supplierId) return s;
+              const entry = { date: newPur.date, type: 'bill', amount: total, mode: 'Auto-Sync Purchase', note: newPur.id };
+              return { ...s, balance: s.balance + total, history: [entry, ...(s.history || [])] };
+            });
+          }
+
+          return { ...prev, inventory: updatedInv, suppliers: updatedSuppliers, purchases: list };
+        });
+
+        setPurchaseModal(null);
+        notify(isEdit ? 'Purchase updated & synced!' : 'Purchase saved & Godown stock added!');
+      };
+
+      const deletePurchase = (pur) => {
+        if (!window.confirm(`Delete ${pur.id}? Godown stock aur Supplier balance automatically reverse ho jayenge.`)) return;
+        setData((prev) => {
+          const updatedInv = prev.inventory.map((x) => x.id === pur.itemId ? { ...x, godown: Math.max(0, Number(x.godown) - Number(pur.qty)) } : x);
+          let updatedSuppliers = [...prev.suppliers];
+          if (pur.mode === 'Credit') {
+            updatedSuppliers = updatedSuppliers.map((s) => {
+              if (s.id !== pur.supplierId) return s;
+              const entry = { date: new Date().toISOString().split('T')[0], type: 'pay', amount: pur.total, mode: 'Purchase Deleted', note: pur.id };
+              return { ...s, balance: Math.max(0, s.balance - Number(pur.total)), history: [entry, ...(s.history || [])] };
+            });
+          }
+          return { ...prev, inventory: updatedInv, suppliers: updatedSuppliers, purchases: prev.purchases.filter((x) => x.id !== pur.id) };
+        });
+        notify(`Purchase ${pur.id} deleted & synced!`);
+      };
+
+      // CRUD Helpers
+      const saveItem = () => {
+        if (!itemModal.name) return notify('Item name daalein!');
+        const clean = { ...itemModal, price: Number(itemModal.price || 0), cost: Number(itemModal.cost || 0), showroom: Number(itemModal.showroom || 0), godown: Number(itemModal.godown || 0), sqftPerBox: Number(itemModal.sqftPerBox || 1) };
+        setData((p) => ({ ...p, inventory: clean.id ? p.inventory.map((x) => (x.id === clean.id ? clean : x)) : [{ ...clean, id: Date.now() }, ...p.inventory] }));
+        setItemModal(null);
+        notify('Item saved!');
+      };
+
+      const deleteItem = (item) => {
+        if (!window.confirm(`Delete "${item.name}"?`)) return;
+        setData((p) => ({ ...p, inventory: p.inventory.filter((x) => x.id !== item.id) }));
+        notify('Item deleted!');
+      };
+
+      const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => setItemModal((f) => ({ ...f, image: reader.result }));
+        reader.readAsDataURL(file);
+      };
+
+      const saveBank = () => {
+        if (!bankModal.bankName) return notify('Bank name daalein!');
+        setData((p) => {
+          let list = [...(p.banks || [])];
+          if (bankModal.primary) list = list.map((b) => ({ ...b, primary: false }));
+          list = bankModal.id ? list.map((b) => (b.id === bankModal.id ? bankModal : b)) : [...list, { ...bankModal, id: Date.now() }];
+          return { ...p, banks: list };
+        });
+        setBankModal(null);
+        notify('Bank saved!');
+      };
+
+      const deleteBank = (b) => {
+        if (!window.confirm(`Delete bank "${b.bankName}"?`)) return;
+        setData((p) => ({ ...p, banks: (p.banks || []).filter((x) => x.id !== b.id) }));
+        notify('Bank deleted!');
+      };
+
+      const saveCustomer = () => {
+        if (!customerModal.name) return notify('Party name daalein!');
+        setData((p) => ({
+          ...p,
+          customers: customerModal.id
+            ? p.customers.map((c) => c.id === customerModal.id ? { ...c, name: customerModal.name, phone: customerModal.phone, balance: Number(customerModal.balance || 0) } : c)
+            : [{ id: Date.now(), name: customerModal.name, phone: customerModal.phone || '', balance: Number(customerModal.balance || 0), history: [] }, ...p.customers]
+        }));
+        setCustomerModal(null);
+        notify('Party saved!');
+      };
+
+      const deleteCustomer = (c) => {
+        if (!window.confirm(`Delete party "${c.name}"?`)) return;
+        setData((p) => ({ ...p, customers: p.customers.filter((x) => x.id !== c.id) }));
+        notify('Party deleted!');
+      };
+
+      const saveSupplier = () => {
+        if (!supplierModal.name) return notify('Supplier name daalein!');
+        setData((p) => ({
+          ...p,
+          suppliers: supplierModal.id
+            ? p.suppliers.map((s) => s.id === supplierModal.id ? { ...s, name: supplierModal.name, phone: supplierModal.phone, balance: Number(supplierModal.balance || 0) } : s)
+            : [{ id: Date.now(), name: supplierModal.name, phone: supplierModal.phone || '', balance: Number(supplierModal.balance || 0), history: [] }, ...p.suppliers]
+        }));
+        setSupplierModal(null);
+        notify('Supplier saved!');
+      };
+
+      const deleteSupplier = (s) => {
+        if (!window.confirm(`Delete supplier "${s.name}"?`)) return;
+        setData((p) => ({ ...p, suppliers: p.suppliers.filter((x) => x.id !== s.id) }));
+        notify('Supplier deleted!');
+      };
+
+      const saveStaff = () => {
+        if (!staffModal.name) return notify('Staff name daalein!');
+        setData((p) => ({
+          ...p,
+          staff: staffModal.id
+            ? p.staff.map((st) => st.id === staffModal.id ? { ...st, name: staffModal.name, role: staffModal.role, phone: staffModal.phone, salary: Number(staffModal.salary || 0) } : st)
+            : [...p.staff, { id: Date.now(), name: staffModal.name, role: staffModal.role || 'Staff', phone: staffModal.phone || '', salary: Number(staffModal.salary || 0), permissions: { dashboard: true, staff: true } }]
+        }));
+        setStaffModal(null);
+        notify('Staff saved!');
+      };
+
+      const deleteStaff = (st) => {
+        if (!window.confirm(`Delete staff "${st.name}"?`)) return;
+        setData((p) => ({ ...p, staff: p.staff.filter((x) => x.id !== st.id) }));
+        if (String(activeUserId) === String(st.id)) setActiveUserId('owner');
+        notify('Staff deleted!');
+      };
+
+      const markAttendance = (staffId, status) => {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setData((prev) => {
+          const day = prev.attendance[attDate] || {};
+          const existing = day[staffId] || {};
+          return {
+            ...prev,
+            attendance: {
+              ...prev.attendance,
+              [attDate]: {
+                ...day,
+                [staffId]: { status, checkIn: existing.checkIn || (status === 'P' || status === 'HD' ? now : ''), checkOut: status === 'OUT' ? now : existing.checkOut || '' }
+              }
+            }
+          };
+        });
+        notify('Attendance updated!');
+      };
+
+      const saveExpense = () => {
+        if (!expenseModal.title || !expenseModal.amount) return notify('Title aur amount daalein!');
+        setData((p) => ({
+          ...p,
+          expenses: expenseModal.id
+            ? p.expenses.map((e) => e.id === expenseModal.id ? { ...expenseModal, amount: Number(expenseModal.amount) } : e)
+            : [{ id: Date.now(), date: expenseModal.date || new Date().toISOString().split('T')[0], title: expenseModal.title, amount: Number(expenseModal.amount) }, ...p.expenses]
+        }));
+        setExpenseModal(null);
+        notify('Expense saved!');
+      };
+
+      const saveOffer = () => {
+        if (!offerModal.title || !offerModal.text) return notify('Title aur text daalein!');
+        setData((p) => {
+          const list = p.offers || [];
+          return { ...p, offers: offerModal.id ? list.map((o) => (o.id === offerModal.id ? offerModal : o)) : [{ ...offerModal, id: Date.now() }, ...list] };
+        });
+        setOfferModal(null);
+        notify('Offer saved!');
+      };
+
+      const submitPayment = () => {
+        const amt = Number(payAmount);
+        if (!amt || amt <= 0) return notify('Valid amount daalein!');
+        const entry = { date: new Date().toISOString().split('T')[0], type: payModal.action, amount: amt, mode: payMethod, note: payNote || (payModal.action === 'pay' ? 'Payment' : 'Bill/Udhaar') };
+        setData((prev) => {
+          if (payModal.kind === 'customer') {
+            return { ...prev, customers: prev.customers.map((c) => c.id !== payModal.id ? c : { ...c, balance: payModal.action === 'pay' ? Math.max(0, c.balance - amt) : c.balance + amt, history: [entry, ...(c.history || [])] }) };
+          }
+          return { ...prev, suppliers: prev.suppliers.map((s) => s.id !== payModal.id ? s : { ...s, balance: payModal.action === 'pay' ? Math.max(0, s.balance - amt) : s.balance + amt, history: [entry, ...(s.history || [])] }) };
+        });
+        setPayModal(null); setPayAmount(''); setPayNote('');
+        notify('Ledger updated!');
+      };
+
+      const totalRevenue = data.sales.reduce((s, x) => s + Number(x.subtotal - (x.discountAmt || 0)), 0);
+      const totalCOGS = data.sales.reduce((s, x) => s + Number(x.costTotal || 0), 0);
+      const grossProfit = totalRevenue - totalCOGS;
+      const totalSalaries = data.staff.reduce((s, x) => s + Number(x.salary || 0), 0);
+      const totalOtherExp = data.expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const netProfit = grossProfit - totalSalaries - totalOtherExp;
+      const totalReceivable = data.customers.reduce((s, c) => s + c.balance, 0);
+      const totalPayable = data.suppliers.reduce((s, c) => s + c.balance, 0);
+
+      const navItems = [
+        { id: 'dashboard', label: t('Dashboard', 'Dashboard'), show: can('dashboard') },
+        { id: 'inventory', label: t('Inventory & Godown', 'Stock / Godown'), show: can('inventory') },
+        { id: 'pos', label: t('Sales & Billing POS', 'Billing / POS'), show: can('pos') },
+        { id: 'sales', label: t('Saved Bills', 'Purane Bills'), show: can('sales_view') },
+        { id: 'purchases', label: t('Purchases (Auto-Sync)', 'Purchases'), show: can('purchases') },
+        { id: 'khata', label: t('Parties & Customers', 'Party Khata'), show: can('khata') },
+        { id: 'suppliers', label: t('Suppliers & Vendors', 'Suppliers'), show: can('suppliers') },
+        { id: 'pnl', label: t('Profit & Loss & Exp', 'Profit & Loss'), show: can('pnl') },
+        { id: 'staff', label: t('Staff & Attendance', 'Staff Haziri'), show: can('staff') },
+        { id: 'marketing', label: t('Offers & Marketing', 'Offers / Marketing'), show: can('marketing') }
+      ];
+
+      const filteredInv = data.inventory.filter((i) => i.name.toLowerCase().includes(invSearch.toLowerCase()) || i.category.toLowerCase().includes(invSearch.toLowerCase()));
+      const filteredSales = data.sales.filter((s) => s.id.toLowerCase().includes(salesSearch.toLowerCase()) || s.customerName.toLowerCase().includes(salesSearch.toLowerCase()));
+      const filteredParties = data.customers.filter((c) => c.name.toLowerCase().includes(partySearch.toLowerCase()) || (c.phone || '').includes(partySearch));
+
+      return (
+        <div className={`min-h-screen flex flex-col md:flex-row ${th.app}`}>
+          {/* Sidebar */}
+          <aside className={`no-print w-full md:w-64 border-b md:border-r p-4 flex flex-col gap-3 ${th.sidebar}`}>
+            <div>
+              <h1 className={`text-lg font-bold leading-tight ${th.accentText}`}>{data.company.name}</h1>
+              <p className={`text-xs mt-1 ${th.muted}`}>{data.company.subtitle}</p>
+            </div>
+            {can('company_settings') && (
+              <button
+                onClick={() => { setCompanyForm(data.company); setShowCompanyModal(true); }}
+                className={`text-xs py-1.5 px-3 rounded border text-left ${th.surface}`}
+              >
+                ⚙️ {t('Company & Bank Details', 'Company & Bank Details')}
+              </button>
+            )}
+
+            <nav className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+              {navItems.filter((n) => n.show).map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => setTab(n.id)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap text-left transition ${
+                    tab === n.id ? th.accent : 'hover:opacity-80'
+                  }`}
+                >
+                  {n.label}
+                </button>
+              ))}
+            </nav>
+
+            <div className={`mt-auto pt-3 border-t flex flex-col gap-2 ${th.border}`}>
+              <div>
+                <label className={`text-[10px] uppercase block mb-1 ${th.muted}`}>Theme Mode</label>
+                <select
+                  value={data.theme || 'dark'}
+                  onChange={(e) => setData((p) => ({ ...p, theme: e.target.value }))}
+                  className={`w-full text-xs border px-2 py-1.5 rounded font-medium ${th.surface}`}
+                >
+                  {Object.entries(THEMES).map(([k, v]) => (
+                    <option key={k} value={k}>{v.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={`text-[10px] uppercase block mb-1 ${th.muted}`}>Active User / Control</label>
+                <select
+                  value={activeUserId}
+                  onChange={(e) => setActiveUserId(e.target.value)}
+                  className={`w-full text-xs border px-2 py-1.5 rounded font-semibold ${th.surface}`}
+                >
+                  <option value="owner">👑 Owner (Full Control)</option>
+                  {data.staff.map((st) => (
+                    <option key={st.id} value={st.id}>👤 {st.name} ({st.role})</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Backup Folder & Timestamp Controls */}
+              <div className={`p-2 rounded-lg border space-y-1.5 ${th.surface}`}>
+                <p className={`text-[10px] uppercase font-semibold ${th.muted}`}>
+                  Backup (Drive / HDD)
+                </p>
+                <button
+                  onClick={chooseBackupFolder}
+                  className="w-full text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white py-1 rounded font-medium"
+                >
+                  📁 {backupDirName ? `Folder: ${backupDirName}` : 'Choose Backup Folder'}
+                </button>
+                <div className="flex gap-1">
+                  <button
+                    onClick={exportBackup}
+                    className="flex-1 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white py-1 rounded font-semibold"
+                  >
+                    💾 Save Now
+                  </button>
+                  <label className={`flex-1 text-[11px] text-center py-1 rounded border cursor-pointer ${th.card}`}>
+                    📂 Restore
+                    <input type="file" accept=".json" onChange={importBackup} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <button onClick={() => setLang(lang === 'hinglish' ? 'en' : 'hinglish')} className={`w-full text-xs py-1.5 rounded border ${th.surface}`}>
+                {lang === 'hinglish' ? '🇮🇳 Hinglish Mode' : '🇬🇧 English Mode'}
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Content */}
+          <main className="no-print flex-1 p-4 md:p-6 overflow-y-auto">
+            {toast && (
+              <div className="fixed top-4 right-4 z-50 bg-emerald-600 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium">
+                {toast}
+              </div>
+            )}
+
+            {/* DASHBOARD */}
+            {tab === 'dashboard' && can('dashboard') && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold">{t('Business Dashboard', 'Aaj Ka Hisaab')}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className={`border p-4 rounded-xl ${th.card}`}>
+                    <p className={`text-xs ${th.muted}`}>Total Sales</p>
+                    <p className={`text-2xl font-bold mt-1 ${th.accentText}`}>{formatINR(data.sales.reduce((s, x) => s + x.total, 0))}</p>
+                  </div>
+                  {can('khata') && (
+                    <div className={`border p-4 rounded-xl ${th.card}`}>
+                      <p className={`text-xs ${th.muted}`}>Market Udhaar (Receivable)</p>
+                      <p className="text-2xl font-bold text-emerald-500 mt-1">{formatINR(totalReceivable)}</p>
+                    </div>
+                  )}
+                  {can('suppliers') && (
+                    <div className={`border p-4 rounded-xl ${th.card}`}>
+                      <p className={`text-xs ${th.muted}`}>Supplier Payable</p>
+                      <p className="text-2xl font-bold text-rose-500 mt-1">{formatINR(totalPayable)}</p>
+                    </div>
+                  )}
+                  <div className={`border p-4 rounded-xl ${th.card}`}>
+                    <p className={`text-xs ${th.muted}`}>Total Items in Stock</p>
+                    <p className="text-2xl font-bold text-sky-500 mt-1">{data.inventory.length}</p>
+                  </div>
+                </div>
+                <div className={`border p-4 rounded-xl ${th.card}`}>
+                  <h3 className="font-semibold mb-2 text-amber-500">Low Stock Alerts (Showroom &lt; 25)</h3>
+                  {data.inventory.filter((i) => i.showroom < 25).length === 0 ? (
+                    <p className={`text-sm ${th.muted}`}>Sab stock full hai!</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {data.inventory.filter((i) => i.showroom < 25).map((i) => (
+                        <div key={i.id} className={`flex justify-between text-sm p-2 rounded border ${th.surface}`}>
+                          <span>{i.name}</span>
+                          <span className="font-semibold text-amber-500">Showroom: {i.showroom} | Godown: {i.godown}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* INVENTORY */}
+            {tab === 'inventory' && can('inventory') && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <h2 className="text-2xl font-bold">{t('Inventory & Godown', 'Stock & Godown')}</h2>
+                  <div className="flex gap-2">
+                    <input value={invSearch} onChange={(e) => setInvSearch(e.target.value)} placeholder="Search item..." className={`border px-3 py-1.5 rounded-lg text-sm ${th.surface}`} />
+                    <button onClick={() => setItemModal({ name: '', category: 'Tiles', unit: 'Box', price: '', cost: '', showroom: '', godown: '', sqftPerBox: 1, image: '' })} className={`px-4 py-2 rounded-lg text-sm font-semibold ${th.accent}`}>
+                      + {t('Add Item', 'Naya Item')}
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredInv.map((item) => (
+                    <div key={item.id} className={`border rounded-xl p-4 flex flex-col gap-3 ${th.card}`}>
+                      <div className="flex gap-3">
+                        <div className={`w-20 h-20 rounded-lg border flex items-center justify-center overflow-hidden shrink-0 ${th.surface}`}>
+                          {item.image ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <span className={`text-xs ${th.muted}`}>No Photo</span>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold truncate">{item.name}</h3>
+                          <p className={`text-xs ${th.muted}`}>{item.category} • {item.unit}</p>
+                          <p className={`text-sm font-bold mt-1 ${th.accentText}`}>{formatINR(item.price)}</p>
+                          <p className="text-xs mt-1">Showroom: <b>{item.showroom}</b> | Godown: <b>{item.godown}</b></p>
+                        </div>
+                      </div>
+                      <div className={`flex gap-2 border-t pt-2 ${th.border}`}>
+                        <button onClick={() => setItemModal({ ...item })} className="flex-1 bg-blue-600 text-white py-1 rounded text-xs font-semibold">Edit</button>
+                        <button onClick={() => deleteItem(item)} className="flex-1 bg-rose-600 text-white py-1 rounded text-xs font-semibold">Delete</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* POS BILLING */}
+            {tab === 'pos' && can('pos') && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h2 className="text-2xl font-bold">{editingInvoiceId ? `Editing ${editingInvoiceId}` : t('Sales & Billing POS', 'Naya Bill Banayein')}</h2>
+                    {editingInvoiceId && (
+                      <button onClick={() => { setEditingInvoiceId(null); setCart([]); }} className={`text-xs border px-3 py-1 rounded ${th.surface}`}>Cancel Edit</button>
+                    )}
+                  </div>
+                  <div className={`border p-3 rounded-xl flex flex-wrap gap-3 items-end ${th.card}`}>
+                    <div>
+                      <label className={`text-xs block ${th.muted}`}>Area (Sq.Ft)</label>
+                      <input type="number" value={calcSqft} onChange={(e) => setCalcSqft(e.target.value)} className={`border px-2 py-1 rounded text-sm w-28 ${th.surface}`} placeholder="e.g. 500" />
+                    </div>
+                    <div>
+                      <label className={`text-xs block ${th.muted}`}>Sq.Ft / Box</label>
+                      <input type="number" value={calcBoxSqft} onChange={(e) => setCalcBoxSqft(e.target.value)} className={`border px-2 py-1 rounded text-sm w-24 ${th.surface}`} />
+                    </div>
+                    <div className="text-sm text-emerald-500 font-semibold pb-1">
+                      {calcSqft > 0 ? `Boxes needed (+10% extra): ${Math.ceil((Number(calcSqft) * 1.1) / Number(calcBoxSqft || 1))}` : 'Tile Calculator'}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {data.inventory.map((item) => (
+                      <button key={item.id} onClick={() => addToCart(item)} className={`border hover:border-orange-500 p-3 rounded-xl text-left flex items-center gap-3 ${th.card}`}>
+                        <div className={`w-12 h-12 rounded border overflow-hidden shrink-0 flex items-center justify-center ${th.surface}`}>
+                          {item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" /> : <span className={`text-[10px] ${th.muted}`}>Item</span>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">{item.name}</p>
+                          <p className={`text-xs font-bold ${th.accentText}`}>{formatINR(item.price)} / {item.unit} • Stock: {item.showroom}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={`border p-4 rounded-xl flex flex-col gap-3 h-fit ${th.card}`}>
+                  <h3 className="font-bold text-lg">Current Bill (Auto-Sync)</h3>
+                  <select
+                    value={posCustomerId}
+                    onChange={(e) => {
+                      setPosCustomerId(e.target.value);
+                      const found = data.customers.find((c) => String(c.id) === e.target.value);
+                      if (found) setPosCustomer(found.name);
+                    }}
+                    className={`border px-3 py-2 rounded text-sm ${th.surface}`}
+                  >
+                    <option value="">-- Select Party (for Udhaar Sync) --</option>
+                    {data.customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+                  </select>
+                  <input value={posCustomer} onChange={(e) => setPosCustomer(e.target.value)} placeholder="Customer Name" className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {cart.map((c) => (
+                      <div key={c.id} className={`flex justify-between items-center text-sm p-2 rounded border ${th.surface}`}>
+                        <div className="flex-1">
+                          <p className="font-medium">{c.name}</p>
+                          <p className={`text-xs ${th.muted}`}>{formatINR(c.price)} x {c.qty}</p>
+                        </div>
+                        <input type="number" min="1" value={c.qty} onChange={(e) => setCart((p) => p.map((x) => x.id === c.id ? { ...x, qty: Math.max(1, Number(e.target.value)) } : x))} className={`w-14 border px-2 py-1 rounded text-center ${th.surface}`} />
+                        <button onClick={() => setCart((p) => p.filter((x) => x.id !== c.id))} className="ml-2 text-rose-500 font-bold">×</button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <label className={th.muted}>Discount %</label>
+                      <input type="number" value={discountPct} onChange={(e) => setDiscountPct(e.target.value)} className={`w-full border px-2 py-1 rounded mt-1 ${th.surface}`} />
+                    </div>
+                    <div>
+                      <label className={th.muted}>GST %</label>
+                      <input type="number" value={gstPct} onChange={(e) => setGstPct(e.target.value)} className={`w-full border px-2 py-1 rounded mt-1 ${th.surface}`} />
+                    </div>
+                  </div>
+                  <select value={payMode} onChange={(e) => setPayMode(e.target.value)} className={`border px-3 py-2 rounded text-sm ${th.surface}`}>
+                    <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit / Udhaar</option>
+                  </select>
+                  <div className={`border-t pt-2 text-sm space-y-1 ${th.border}`}>
+                    <div className="flex justify-between"><span>Subtotal:</span><span>{formatINR(subtotal)}</span></div>
+                    <div className="flex justify-between text-emerald-500"><span>Discount ({discountPct}%):</span><span>- {formatINR(discountAmt)}</span></div>
+                    <div className="flex justify-between"><span>GST ({gstPct}%):</span><span>{formatINR(gstAmt)}</span></div>
+                    <div className={`flex justify-between font-bold text-lg ${th.accentText}`}><span>Grand Total:</span><span>{formatINR(grandTotal)}</span></div>
+                  </div>
+                  <button onClick={saveInvoice} className={`py-2.5 rounded-lg font-bold ${th.accent}`}>
+                    {editingInvoiceId ? 'Update & Sync Bill' : 'Save & Print A4 GST Bill'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* SAVED SALES */}
+            {tab === 'sales' && can('sales_view') && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <h2 className="text-2xl font-bold">{t('Saved Bills', 'Purane Bills')}</h2>
+                  <input value={salesSearch} onChange={(e) => setSalesSearch(e.target.value)} placeholder="Search bill or party..." className={`border px-3 py-1.5 rounded-lg text-sm ${th.surface}`} />
+                </div>
+                <div className={`overflow-x-auto border rounded-xl ${th.card}`}>
+                  <table className="w-full text-sm text-left">
+                    <thead className={th.tableHead}>
+                      <tr><th className="p-3">Invoice</th><th className="p-3">Date</th><th className="p-3">Customer</th><th className="p-3">Total</th><th className="p-3">Mode</th><th className="p-3">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {filteredSales.map((s) => (
+                        <tr key={s.id} className={`border-t ${th.border}`}>
+                          <td className="p-3 font-semibold">{s.id}</td>
+                          <td className="p-3">{s.date}</td>
+                          <td className="p-3">{s.customerName}</td>
+                          <td className={`p-3 font-bold ${th.accentText}`}>{formatINR(s.total)}</td>
+                          <td className="p-3">{s.mode}</td>
+                          <td className="p-3 flex flex-wrap gap-2">
+                            {can('sales_edit') && <button onClick={() => editExistingBill(s)} className="bg-blue-600 text-white px-2.5 py-1 rounded text-xs">Edit</button>}
+                            <button onClick={() => setPrintInvoice(s)} className="bg-slate-600 text-white px-2.5 py-1 rounded text-xs">Print A4</button>
+                            {can('sales_edit') && <button onClick={() => deleteBill(s)} className="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Delete</button>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* PURCHASES */}
+            {tab === 'purchases' && can('purchases') && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">{t('Purchases (Auto-Sync)', 'Purchases Hisaab')}</h2>
+                  <button onClick={() => setPurchaseModal({ date: new Date().toISOString().split('T')[0], supplierId: data.suppliers[0]?.id || '', itemId: data.inventory[0]?.id || '', qty: '', rate: '', mode: 'Credit' })} className={`px-4 py-2 rounded-lg text-sm font-semibold ${th.accent}`}>+ Add Purchase Bill</button>
+                </div>
+                <div className={`overflow-x-auto border rounded-xl ${th.card}`}>
+                  <table className="w-full text-sm text-left">
+                    <thead className={th.tableHead}>
+                      <tr><th className="p-3">ID</th><th className="p-3">Date</th><th className="p-3">Supplier</th><th className="p-3">Item</th><th className="p-3">Qty</th><th className="p-3">Total</th><th className="p-3">Mode</th><th className="p-3">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {(data.purchases || []).map((p) => (
+                        <tr key={p.id} className={`border-t ${th.border}`}>
+                          <td className="p-3 font-semibold">{p.id}</td>
+                          <td className="p-3">{p.date}</td>
+                          <td className="p-3">{p.supplierName}</td>
+                          <td className="p-3">{p.itemName}</td>
+                          <td className="p-3">{p.qty}</td>
+                          <td className="p-3 font-bold text-rose-500">{formatINR(p.total)}</td>
+                          <td className="p-3">{p.mode}</td>
+                          <td className="p-3 flex gap-2">
+                            <button onClick={() => setPurchaseModal({ ...p })} className="bg-blue-600 text-white px-2.5 py-1 rounded text-xs">Edit</button>
+                            <button onClick={() => deletePurchase(p)} className="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* KHATA */}
+            {tab === 'khata' && can('khata') && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <h2 className="text-2xl font-bold">{t('Parties & Customers Khata', 'Party Khata')}</h2>
+                  <div className="flex gap-2">
+                    <input value={partySearch} onChange={(e) => setPartySearch(e.target.value)} placeholder="Search party..." className={`border px-3 py-1.5 rounded-lg text-sm ${th.surface}`} />
+                    <button onClick={() => setCustomerModal({ name: '', phone: '', balance: 0 })} className={`px-4 py-2 rounded-lg text-sm font-semibold ${th.accent}`}>+ Add Party</button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredParties.map((c) => (
+                    <div key={c.id} className={`border p-4 rounded-xl space-y-3 ${th.card}`}>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h3 className="font-bold">{c.name}</h3>
+                          <p className={`text-xs ${th.muted}`}>{c.phone}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xl font-bold text-emerald-500">{formatINR(c.balance)}</p>
+                          <div className="flex gap-1.5 mt-1 justify-end">
+                            <button onClick={() => setCustomerModal({ ...c })} className="text-[11px] bg-blue-600 text-white px-2 py-0.5 rounded">Edit</button>
+                            <button onClick={() => deleteCustomer(c)} className="text-[11px] bg-rose-600 text-white px-2 py-0.5 rounded">Delete</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => setPayModal({ kind: 'customer', id: c.id, action: 'pay', name: c.name })} className="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-semibold">Update Payment (-)</button>
+                        <button onClick={() => setPayModal({ kind: 'customer', id: c.id, action: 'add', name: c.name })} className="bg-orange-600 text-white px-3 py-1.5 rounded text-xs font-semibold">+ Add Udhaar</button>
+                        <a href={`https://wa.me/91${c.phone}?text=${encodeURIComponent(`Namaste ${c.name}, ${data.company.name} se reminder: aapka pending balance ${formatINR(c.balance)} hai.`)}`} target="_blank" className="bg-green-700 text-white px-3 py-1.5 rounded text-xs font-semibold">WhatsApp</a>
+                      </div>
+                      <div className={`text-xs space-y-1 border-t pt-2 ${th.border} ${th.muted}`}>
+                        {(c.history || []).slice(0, 3).map((h, i) => (
+                          <div key={i} className="flex justify-between">
+                            <span>{h.date} • {h.note} ({h.mode})</span>
+                            <span className={h.type === 'pay' ? 'text-emerald-500' : 'text-orange-500'}>{h.type === 'pay' ? '-' : '+'} {formatINR(h.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* SUPPLIERS */}
+            {tab === 'suppliers' && can('suppliers') && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">{t('Suppliers & Vendors', 'Suppliers Hisaab')}</h2>
+                  <button onClick={() => setSupplierModal({ name: '', phone: '', balance: 0 })} className={`px-4 py-2 rounded-lg text-sm font-semibold ${th.accent}`}>+ Add Supplier</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {data.suppliers.map((s) => (
+                    <div key={s.id} className={`border p-4 rounded-xl space-y-3 ${th.card}`}>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h3 className="font-bold">{s.name}</h3>
+                          <p className={`text-xs ${th.muted}`}>{s.phone}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xl font-bold text-rose-500">{formatINR(s.balance)}</p>
+                          <div className="flex gap-1.5 mt-1 justify-end">
+                            <button onClick={() => setSupplierModal({ ...s })} className="text-[11px] bg-blue-600 text-white px-2 py-0.5 rounded">Edit</button>
+                            <button onClick={() => deleteSupplier(s)} className="text-[11px] bg-rose-600 text-white px-2 py-0.5 rounded">Delete</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={() => setPayModal({ kind: 'supplier', id: s.id, action: 'pay', name: s.name })} className="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-semibold">Pay Vendor (-)</button>
+                        <button onClick={() => setPayModal({ kind: 'supplier', id: s.id, action: 'add', name: s.name })} className="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-semibold">+ Add Bill</button>
+                      </div>
+                      <div className={`text-xs space-y-1 border-t pt-2 ${th.border} ${th.muted}`}>
+                        {(s.history || []).slice(0, 3).map((h, i) => (
+                          <div key={i} className="flex justify-between">
+                            <span>{h.date} • {h.note} ({h.mode})</span>
+                            <span className={h.type === 'pay' ? 'text-emerald-500' : 'text-rose-500'}>{h.type === 'pay' ? '-' : '+'} {formatINR(h.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* P&L */}
+            {tab === 'pnl' && can('pnl') && (
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">Profit & Loss Statement (P&L)</h2>
+                  <button onClick={() => window.print()} className={`border px-4 py-2 rounded-lg text-sm ${th.surface}`}>🖨 Print P&L</button>
+                </div>
+                <div className={`border p-6 rounded-xl space-y-3 max-w-2xl ${th.card}`}>
+                  <div className="flex justify-between text-sm"><span>Net Sales Revenue</span><span className="font-bold">{formatINR(totalRevenue)}</span></div>
+                  <div className={`flex justify-between text-sm ${th.muted}`}><span>Cost of Goods Sold (COGS)</span><span>- {formatINR(totalCOGS)}</span></div>
+                  <div className={`flex justify-between font-bold border-t pt-2 text-emerald-500 ${th.border}`}><span>Gross Profit</span><span>{formatINR(grossProfit)}</span></div>
+                  <div className={`flex justify-between text-sm ${th.muted}`}><span>Staff Salaries</span><span>- {formatINR(totalSalaries)}</span></div>
+                  <div className={`flex justify-between text-sm ${th.muted}`}><span>Other Shop Expenses</span><span>- {formatINR(totalOtherExp)}</span></div>
+                  <div className={`flex justify-between text-xl font-bold border-t pt-3 ${th.border}`}>
+                    <span>Net Profit</span>
+                    <span className={netProfit >= 0 ? 'text-emerald-500' : 'text-rose-500'}>{formatINR(netProfit)}</span>
+                  </div>
+                </div>
+                <div className={`border p-4 rounded-xl max-w-2xl space-y-3 ${th.card}`}>
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">Shop Expenses</h3>
+                    <button onClick={() => setExpenseModal({ date: new Date().toISOString().split('T')[0], title: '', amount: '' })} className={`px-3 py-1 rounded text-xs font-semibold ${th.accent}`}>+ Add Expense</button>
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    {data.expenses.map((e) => (
+                      <div key={e.id} className={`flex justify-between items-center border px-3 py-2 rounded ${th.surface}`}>
+                        <span>{e.date} • <b>{e.title}</b></span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold">{formatINR(e.amount)}</span>
+                          <button onClick={() => setExpenseModal({ ...e })} className="text-[11px] bg-blue-600 text-white px-2 py-0.5 rounded">Edit</button>
+                          <button onClick={() => setData((p) => ({ ...p, expenses: p.expenses.filter((x) => x.id !== e.id) }))} className="text-[11px] bg-rose-600 text-white px-2 py-0.5 rounded">Delete</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* STAFF */}
+            {tab === 'staff' && can('staff') && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <h2 className="text-2xl font-bold">{t('Staff, Attendance & Controls', 'Staff Haziri & Controls')}</h2>
+                  <div className="flex gap-2 items-center">
+                    <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className={`border px-3 py-1.5 rounded text-sm ${th.surface}`} />
+                    {isOwner && <button onClick={() => setStaffModal({ name: '', role: '', phone: '', salary: '' })} className={`px-3 py-1.5 rounded text-sm font-semibold ${th.accent}`}>+ Add Staff</button>}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.staff.map((st) => {
+                    const rec = (data.attendance[attDate] || {})[st.id] || {};
+                    const enabledCount = Object.values(st.permissions || {}).filter(Boolean).length;
+                    return (
+                      <div key={st.id} className={`border p-4 rounded-xl space-y-3 ${th.card}`}>
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <h3 className="font-bold">{st.name}</h3>
+                            <p className={`text-xs ${th.muted}`}>{st.role} {isOwner ? `• ${formatINR(st.salary)}/mo` : ''}</p>
+                          </div>
+                          {isOwner && (
+                            <div className="flex flex-col gap-1 items-end">
+                              <button onClick={() => setPermModalStaff({ ...st, permissions: { ...st.permissions } })} className="text-[11px] bg-indigo-600 text-white px-2 py-0.5 rounded font-semibold">🔒 Controls ({enabledCount})</button>
+                              <div className="flex gap-1">
+                                <button onClick={() => setStaffModal({ ...st })} className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded">Edit</button>
+                                <button onClick={() => deleteStaff(st)} className="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded">Delete</button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-xs">
+                          Status: <b className={th.accentText}>{rec.status || 'Not Marked'}</b>
+                          {rec.checkIn && ` | In: ${rec.checkIn}`}
+                          {rec.checkOut && ` | Out: ${rec.checkOut}`}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button onClick={() => markAttendance(st.id, 'P')} className="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Present</button>
+                          <button onClick={() => markAttendance(st.id, 'HD')} className="bg-amber-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Half-Day</button>
+                          <button onClick={() => markAttendance(st.id, 'A')} className="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Absent</button>
+                          <button onClick={() => markAttendance(st.id, 'OUT')} className="bg-blue-600 text-white px-2.5 py-1 rounded text-xs font-semibold">Punch Out</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* MARKETING */}
+            {tab === 'marketing' && can('marketing') && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">{t('Offers & Marketing Templates', 'Offers & Marketing')}</h2>
+                  <button onClick={() => setOfferModal({ title: '', text: '' })} className={`px-4 py-2 rounded-lg text-sm font-semibold ${th.accent}`}>+ Add Offer</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(data.offers || []).map((o) => (
+                    <div key={o.id} className={`border p-4 rounded-xl space-y-3 ${th.card}`}>
+                      <div className="flex justify-between items-start">
+                        <h3 className={`font-bold ${th.accentText}`}>{o.title}</h3>
+                        <div className="flex gap-1.5">
+                          <button onClick={() => setOfferModal({ ...o })} className="text-[11px] bg-blue-600 text-white px-2 py-0.5 rounded">Edit</button>
+                          <button onClick={() => setData((p) => ({ ...p, offers: (p.offers || []).filter((x) => x.id !== o.id) }))} className="text-[11px] bg-rose-600 text-white px-2 py-0.5 rounded">Delete</button>
+                        </div>
+                      </div>
+                      <p className="text-sm whitespace-pre-line">{o.text}</p>
+                      <button onClick={() => { navigator.clipboard.writeText(`${o.title}\n\n${o.text}\n\n📍 ${data.company.address}\n📞 ${data.company.phone}`); notify('Offer copied!'); }} className="bg-emerald-600 text-white px-4 py-1.5 rounded text-xs font-semibold">Copy for WhatsApp / Instagram</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* PURCHASE MODAL */}
+          {purchaseModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-md space-y-3 ${th.card}`}>
+                <h3 className="font-bold text-lg">{purchaseModal.id ? 'Edit Purchase Bill' : 'Add Purchase Bill (Auto-Sync)'}</h3>
+                <input type="date" value={purchaseModal.date} onChange={(e) => setPurchaseModal({ ...purchaseModal, date: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <select value={purchaseModal.supplierId} onChange={(e) => setPurchaseModal({ ...purchaseModal, supplierId: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`}>
+                  {data.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <select value={purchaseModal.itemId} onChange={(e) => setPurchaseModal({ ...purchaseModal, itemId: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`}>
+                  {data.inventory.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="number" placeholder="Qty (Godown +)" value={purchaseModal.qty} onChange={(e) => setPurchaseModal({ ...purchaseModal, qty: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input type="number" placeholder="Buy Rate ₹" value={purchaseModal.rate} onChange={(e) => setPurchaseModal({ ...purchaseModal, rate: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                </div>
+                <select value={purchaseModal.mode} onChange={(e) => setPurchaseModal({ ...purchaseModal, mode: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`}>
+                  <option value="Credit">Credit (Sync to Supplier Payable)</option>
+                  <option value="Cash">Cash / Paid</option>
+                </select>
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setPurchaseModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={savePurchase} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save & Sync</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* COMPANY & BANK MODAL */}
+          {showCompanyModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-5 ${th.card}`}>
+                <div>
+                  <h3 className={`font-bold text-lg ${th.accentText}`}>Company Details</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                    {['name', 'subtitle', 'gstin', 'phone', 'email', 'address'].map((field) => (
+                      <div key={field}>
+                        <label className={`text-xs uppercase ${th.muted}`}>{field}</label>
+                        <input value={companyForm[field] || ''} onChange={(e) => setCompanyForm({ ...companyForm, [field]: e.target.value })} className={`w-full border px-3 py-1.5 rounded text-sm mt-0.5 ${th.surface}`} />
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => { setData((p) => ({ ...p, company: companyForm })); notify('Company saved!'); }} className={`mt-3 px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save Company Details</button>
+                </div>
+                <div className={`border-t pt-4 space-y-3 ${th.border}`}>
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold text-lg text-emerald-500">Bank Accounts & UPI</h3>
+                    <button onClick={() => setBankModal({ bankName: '', accountNo: '', ifsc: '', upi: '', primary: false })} className="bg-emerald-600 text-white px-3 py-1 rounded text-xs font-semibold">+ Add Bank</button>
+                  </div>
+                  <div className="space-y-2">
+                    {(data.banks || []).map((b) => (
+                      <div key={b.id} className={`border p-3 rounded-lg flex justify-between items-center text-sm ${th.surface}`}>
+                        <div>
+                          <p className="font-bold">{b.bankName} {b.primary && <span className="text-[10px] bg-orange-500 text-white px-1.5 py-0.5 rounded ml-1">Primary</span>}</p>
+                          <p className={`text-xs ${th.muted}`}>A/C: {b.accountNo} | IFSC: {b.ifsc} | UPI: {b.upi}</p>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button onClick={() => setBankModal({ ...b })} className="text-xs bg-blue-600 text-white px-2.5 py-1 rounded">Edit</button>
+                          <button onClick={() => deleteBank(b)} className="text-xs bg-rose-600 text-white px-2.5 py-1 rounded">Delete</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex justify-end"><button onClick={() => setShowCompanyModal(false)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Close</button></div>
+              </div>
+            </div>
+          )}
+
+          {/* OTHER MODALS */}
+          {bankModal && (
+            <div className="no-print fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold">{bankModal.id ? 'Edit Bank' : 'Add Bank'}</h3>
+                <input placeholder="Bank Name" value={bankModal.bankName} onChange={(e) => setBankModal({ ...bankModal, bankName: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Account Number" value={bankModal.accountNo} onChange={(e) => setBankModal({ ...bankModal, accountNo: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="IFSC Code" value={bankModal.ifsc} onChange={(e) => setBankModal({ ...bankModal, ifsc: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="UPI ID" value={bankModal.upi} onChange={(e) => setBankModal({ ...bankModal, upi: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(bankModal.primary)} onChange={(e) => setBankModal({ ...bankModal, primary: e.target.checked })} /> Primary on Bills</label>
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setBankModal(null)} className={`border px-3 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveBank} className="bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-bold">Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {itemModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-md space-y-3 ${th.card}`}>
+                <h3 className="font-bold text-lg">{itemModal.id ? 'Edit Item' : 'Add Item'}</h3>
+                <input placeholder="Item Name" value={itemModal.name} onChange={(e) => setItemModal({ ...itemModal, name: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input placeholder="Category" value={itemModal.category} onChange={(e) => setItemModal({ ...itemModal, category: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input placeholder="Unit" value={itemModal.unit} onChange={(e) => setItemModal({ ...itemModal, unit: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input type="number" placeholder="Sale Price ₹" value={itemModal.price} onChange={(e) => setItemModal({ ...itemModal, price: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input type="number" placeholder="Cost Price ₹" value={itemModal.cost} onChange={(e) => setItemModal({ ...itemModal, cost: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input type="number" placeholder="Showroom Stock" value={itemModal.showroom} onChange={(e) => setItemModal({ ...itemModal, showroom: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                  <input type="number" placeholder="Godown Stock" value={itemModal.godown} onChange={(e) => setItemModal({ ...itemModal, godown: e.target.value })} className={`border px-3 py-2 rounded text-sm ${th.surface}`} />
+                </div>
+                <input type="file" accept="image/*" onChange={handleImageUpload} className="text-xs" />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setItemModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveItem} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {customerModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold text-lg">{customerModal.id ? 'Edit Party' : 'Add Party'}</h3>
+                <input placeholder="Party Name" value={customerModal.name} onChange={(e) => setCustomerModal({ ...customerModal, name: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Phone" value={customerModal.phone} onChange={(e) => setCustomerModal({ ...customerModal, phone: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input type="number" placeholder="Balance ₹" value={customerModal.balance} onChange={(e) => setCustomerModal({ ...customerModal, balance: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setCustomerModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveCustomer} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {supplierModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold text-lg">{supplierModal.id ? 'Edit Supplier' : 'Add Supplier'}</h3>
+                <input placeholder="Supplier Name" value={supplierModal.name} onChange={(e) => setSupplierModal({ ...supplierModal, name: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Phone" value={supplierModal.phone} onChange={(e) => setSupplierModal({ ...supplierModal, phone: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input type="number" placeholder="Balance ₹" value={supplierModal.balance} onChange={(e) => setSupplierModal({ ...supplierModal, balance: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setSupplierModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveSupplier} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {staffModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold text-lg">{staffModal.id ? 'Edit Staff' : 'Add Staff'}</h3>
+                <input placeholder="Name" value={staffModal.name} onChange={(e) => setStaffModal({ ...staffModal, name: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Role" value={staffModal.role} onChange={(e) => setStaffModal({ ...staffModal, role: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Phone" value={staffModal.phone} onChange={(e) => setStaffModal({ ...staffModal, phone: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input type="number" placeholder="Salary ₹" value={staffModal.salary} onChange={(e) => setStaffModal({ ...staffModal, salary: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setStaffModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveStaff} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {permModalStaff && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-md space-y-4 ${th.card}`}>
+                <h3 className="font-bold text-lg">Assign Controls — {permModalStaff.name}</h3>
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {ALL_PERMISSIONS.map((p) => (
+                    <label key={p.key} className={`flex items-center justify-between border px-3 py-2 rounded-lg text-sm cursor-pointer ${th.surface}`}>
+                      <span>{p.label}</span>
+                      <input type="checkbox" checked={Boolean(permModalStaff.permissions[p.key])} onChange={() => setPermModalStaff((prev) => ({ ...prev, permissions: { ...prev.permissions, [p.key]: !prev.permissions[p.key] } }))} className="w-4 h-4 accent-orange-500" />
+                    </label>
+                  ))}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setPermModalStaff(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={() => { setData((p) => ({ ...p, staff: p.staff.map((s) => s.id === permModalStaff.id ? { ...s, permissions: permModalStaff.permissions } : s) })); setPermModalStaff(null); notify('Controls saved!'); }} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save Controls</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {expenseModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold">{expenseModal.id ? 'Edit Expense' : 'Add Expense'}</h3>
+                <input type="date" value={expenseModal.date} onChange={(e) => setExpenseModal({ ...expenseModal, date: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input placeholder="Title" value={expenseModal.title} onChange={(e) => setExpenseModal({ ...expenseModal, title: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <input type="number" placeholder="Amount ₹" value={expenseModal.amount} onChange={(e) => setExpenseModal({ ...expenseModal, amount: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setExpenseModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveExpense} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {offerModal && (
+            <div className="no-print fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-md space-y-3 ${th.card}`}>
+                <h3 className="font-bold">{offerModal.id ? 'Edit Offer' : 'Add Offer'}</h3>
+                <input placeholder="Offer Title" value={offerModal.title} onChange={(e) => setOfferModal({ ...offerModal, title: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <textarea rows="5" placeholder="Offer message" value={offerModal.text} onChange={(e) => setOfferModal({ ...offerModal, text: e.target.value })} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setOfferModal(null)} className={`border px-4 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={saveOffer} className={`px-4 py-1.5 rounded text-sm font-bold ${th.accent}`}>Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {payModal && (
+            <div className="no-print fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+              <div className={`border p-6 rounded-xl w-full max-w-sm space-y-3 ${th.card}`}>
+                <h3 className="font-bold">{payModal.action === 'pay' ? 'Update Payment' : 'Add Bill / Udhaar'} — {payModal.name}</h3>
+                <input type="number" placeholder="Amount ₹" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`}>
+                  <option>Cash</option><option>UPI</option><option>Bank Transfer</option>
+                </select>
+                <input placeholder="Note (optional)" value={payNote} onChange={(e) => setPayNote(e.target.value)} className={`w-full border px-3 py-2 rounded text-sm ${th.surface}`} />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setPayModal(null)} className={`border px-3 py-1.5 rounded text-sm ${th.surface}`}>Cancel</button>
+                  <button onClick={submitPayment} className="bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-bold">Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* FULL-PAGE A4 PRINTABLE GST INVOICE */}
+          {printInvoice && (
+            <div className="print-a4-overlay fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 overflow-y-auto">
+              <div className="print-a4-sheet bg-white text-black w-full max-w-3xl p-8 rounded-xl shadow-2xl flex flex-col justify-between min-h-[750px] border border-slate-300">
+                {/* Top Section */}
+                <div>
+                  <div className="text-center border-b-2 border-black pb-2 mb-4">
+                    <p className="text-xs font-bold tracking-widest uppercase">TAX INVOICE / GST BILL</p>
+                    <h2 className="font-extrabold text-2xl mt-1">{data.company.name}</h2>
+                    <p className="text-xs">{data.company.subtitle}</p>
+                    <p className="text-xs">{data.company.address}</p>
+                    <p className="text-xs font-semibold mt-1">GSTIN: {data.company.gstin} &nbsp;|&nbsp; Phone: {data.company.phone} &nbsp;|&nbsp; Email: {data.company.email}</p>
+                  </div>
+
+                  <div className="flex justify-between items-start text-sm border border-black p-3 mb-4">
+                    <div>
+                      <p className="text-xs uppercase font-bold text-gray-600">Billed To:</p>
+                      <p className="font-bold text-base">{printInvoice.customerName}</p>
+                    </div>
+                    <div className="text-right">
+                      <p><b>Invoice No:</b> {printInvoice.id}</p>
+                      <p><b>Date:</b> {printInvoice.date}</p>
+                      <p><b>Payment Mode:</b> {printInvoice.mode}</p>
+                    </div>
+                  </div>
+
+                  <table className="w-full text-sm border-collapse border border-black">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border border-black p-2 text-left w-10">#</th>
+                        <th className="border border-black p-2 text-left">Item Description</th>
+                        <th className="border border-black p-2 text-right w-20">Qty</th>
+                        <th className="border border-black p-2 text-right w-28">Rate (₹)</th>
+                        <th className="border border-black p-2 text-right w-32">Amount (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {printInvoice.items.map((it, idx) => (
+                        <tr key={idx}>
+                          <td className="border border-black p-2">{idx + 1}</td>
+                          <td className="border border-black p-2 font-medium">{it.name}</td>
+                          <td className="border border-black p-2 text-right">{it.qty}</td>
+                          <td className="border border-black p-2 text-right">{formatINR(it.price)}</td>
+                          <td className="border border-black p-2 text-right font-semibold">{formatINR(it.qty * it.price)}</td>
+                        </tr>
+                      ))}
+                      {/* Blank spacer rows to give full A4 look */}
+                      {Array.from({ length: Math.max(0, 10 - printInvoice.items.length) }).map((_, i) => (
+                        <tr key={`sp-${i}`} className="h-8">
+                          <td className="border-x border-black p-2"></td>
+                          <td className="border-x border-black p-2"></td>
+                          <td className="border-x border-black p-2"></td>
+                          <td className="border-x border-black p-2"></td>
+                          <td className="border-x border-black p-2"></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Bottom Section pinned to bottom of A4 page */}
+                <div className="mt-6 space-y-4">
+                  <div className="flex justify-between items-start gap-6 border border-black p-3">
+                    <div className="text-xs space-y-1 flex-1">
+                      <p className="font-bold uppercase underline">Bank & UPI Details</p>
+                      <p><b>Bank:</b> {primaryBank.bankName}</p>
+                      <p><b>A/C No:</b> {primaryBank.accountNo}</p>
+                      <p><b>IFSC Code:</b> {primaryBank.ifsc}</p>
+                      <p><b>UPI ID:</b> {primaryBank.upi}</p>
+                    </div>
+                    <div className="text-sm space-y-1 w-64 text-right">
+                      <div className="flex justify-between"><span>Subtotal:</span><span>{formatINR(printInvoice.subtotal)}</span></div>
+                      <div className="flex justify-between"><span>Discount ({printInvoice.discountPct}%):</span><span>- {formatINR(printInvoice.discountAmt)}</span></div>
+                      <div className="flex justify-between"><span>GST ({printInvoice.gstPct}%):</span><span>{formatINR(printInvoice.gstAmt)}</span></div>
+                      <div className="flex justify-between font-extrabold text-lg border-t-2 border-black pt-1 mt-1">
+                        <span>Grand Total:</span>
+                        <span>{formatINR(printInvoice.total)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-end pt-4 text-xs">
+                    <div className="max-w-sm space-y-1">
+                      <p className="font-bold uppercase">Terms & Conditions:</p>
+                      <p>1. Goods once sold will not be taken back without original bill.</p>
+                      <p>2. Please check shade/batch number before fixing tiles.</p>
+                      <p>3. Subject to local jurisdiction only.</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-bold mb-10">For {data.company.name}</p>
+                      <div className="border-t border-black px-8 pt-1 font-semibold">Authorized Signatory</div>
+                    </div>
+                  </div>
+
+                  <div className="no-print flex justify-end gap-2 pt-3 border-t">
+                    <button onClick={() => setPrintInvoice(null)} className="bg-slate-200 px-4 py-1.5 rounded text-sm">Close</button>
+                    <button onClick={() => window.print()} className="bg-orange-500 text-white px-5 py-1.5 rounded text-sm font-bold">Print Full A4 Bill</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
